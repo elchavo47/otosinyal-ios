@@ -1883,8 +1883,18 @@ class ObdProvider extends ChangeNotifier {
     try {
       await _sendAndWait('ATH1'); await _sendAndWait('ATAL'); await _sendAndWait('ATCAF1');
       await _sendAndWait('ATSH${item.requestId}'); await _sendAndWait('ATCRA${item.responseId}');
-      final raw = await _sendAndWait('22${item.did}', timeout: const Duration(seconds: 8));
-      final negative = UdsDiagnostic.parseNegative(raw);
+      // VAG ECU'ları çoğu DID için extended diagnostic session gerektirir
+      await _sendAndWait('1003', timeout: const Duration(seconds: 6));
+      await Future.delayed(const Duration(milliseconds: 150));
+      var raw = await _sendAndWait('22${item.did}', timeout: const Duration(seconds: 8));
+      var negative = UdsDiagnostic.parseNegative(raw);
+      // İlk denemede NRC alırsak default session ile tekrar dene
+      if (negative != null) {
+        await _sendAndWait('1001', timeout: const Duration(seconds: 4));
+        await Future.delayed(const Duration(milliseconds: 150));
+        raw = await _sendAndWait('22${item.did}', timeout: const Duration(seconds: 8));
+        negative = UdsDiagnostic.parseNegative(raw);
+      }
       if (negative != null) return RecoveredVagAdaptationReadResult(success:false,message:negative.description);
       final payload = UdsDiagnostic.readDidPayload(raw, int.parse(item.did, radix:16));
       if (payload == null || payload.isEmpty) return RecoveredVagAdaptationReadResult(success:false,message:tx('ECU pozitif DID verisi döndürmedi.'));
@@ -1916,6 +1926,15 @@ class ObdProvider extends ChangeNotifier {
     try {
       await _sendAndWait('ATH1'); await _sendAndWait('ATAL'); await _sendAndWait('ATCAF1');
       await _sendAndWait('ATSH${item.requestId}'); await _sendAndWait('ATCRA${item.responseId}');
+      // VAG ECU'ları çoğu DID için extended diagnostic session gerektirir — okumaların ÖNCESİNDE aç
+      final session=await _sendAndWait('1003',timeout:const Duration(seconds:6));
+      final sessionAccepted=_containsSequence(UdsDiagnostic.hexBytes(session),const [0x50,0x03]);
+      if(!sessionAccepted && (accessCode!=null || item.preWrite.trim().isNotEmpty)) {
+        // The recovered procedure/security path may carry the ECU-specific session command.
+        // Do not fail globally on a Gateway-style 10 03 rejection; the target ECU's
+        // actual procedure and final 0x2E/0x6E exchange are authoritative.
+      }
+      await Future.delayed(const Duration(milliseconds: 150));
       final partRaw=await _sendAndWait('22F187',timeout:const Duration(seconds:7));
       final softwareRaw=await _sendAndWait('22F189',timeout:const Duration(seconds:7));
       final partBytes=UdsDiagnostic.readDidPayload(partRaw,0xF187); final softwareBytes=UdsDiagnostic.readDidPayload(softwareRaw,0xF189);
@@ -1930,13 +1949,6 @@ class ObdProvider extends ChangeNotifier {
       final requestedBytes=RecoveredVagAdaptationService.applyOptionToPayload(before,item,option);
       if(requestedBytes==null) return CodingApplyResult(false,tx('Kurtarılan değer tanımı mevcut ECU payloadına uygulanamadı.'));
       final requested=RecoveredVagAdaptationService.hex(requestedBytes);
-      final session=await _sendAndWait('1003',timeout:const Duration(seconds:6));
-      final sessionAccepted=_containsSequence(UdsDiagnostic.hexBytes(session),const [0x50,0x03]);
-      if(!sessionAccepted && (accessCode!=null || item.preWrite.trim().isNotEmpty)) {
-        // The recovered procedure/security path may carry the ECU-specific session command.
-        // Do not fail globally on a Gateway-style 10 03 rejection; the target ECU's
-        // actual procedure and final 0x2E/0x6E exchange are authoritative.
-      }
       if(accessCode!=null && !item.preWrite.toUpperCase().contains('2703')) await _recoveredVagSecurityAccess(accessCode);
       final snapshots=<String,String>{};
       await _runRecoveredProcedure(item.preWrite,accessCode:accessCode,snapshots:snapshots);

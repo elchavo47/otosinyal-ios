@@ -15,6 +15,7 @@ import 'package:otosinyal_obd2/widget/home_screen/header_bar.dart';
 import 'package:otosinyal_obd2/widget/home_screen/telemetry_card.dart';
 import 'package:otosinyal_obd2/screens/car_screen.dart';
 import 'package:otosinyal_obd2/screens/performance_test_screen.dart';
+import 'package:otosinyal_obd2/screens/live_pid_chart_screen.dart';
 import 'package:otosinyal_obd2/l10n/tx.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -56,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final vehicle=context.watch<GarageProvider>().activeVehicle;
     final speed = units.displaySpeed(data.speed);
     final speedMax = units.isMetric ? 240 : 150;
+    final live = obd.isRealMode || obd.isDemoMode;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -72,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 OtoEmptyState(
                   icon:Icons.cable_rounded,
                   title:tx('Aracını bağlayalım'),
-                  body:tx('OBD adaptörünü seç; OTOSİNYAL VIN’i okuyup aracı ve desteklenen özellikleri otomatik hazırlasın.'),
+                  body:tx('OBD adaptörünü seç; OTOSİNYAL VIN'i okuyup aracı ve desteklenen özellikleri otomatik hazırlasın.'),
                   actionLabel:tx('OBD CİHAZINA BAĞLAN'),
                   onAction:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ConnectionScreen())),
                 ),
@@ -91,12 +93,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const CarScreen())),
                 child:const CarDisplay(),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
+
+              // === PERFORMANS TESTİ — HER ZAMAN GÖRÜNÜR ===
+              _PerformanceShortcut(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PerformanceTestScreen()),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // === HIZ + RPM GÖSTERGE ===
               Row(
                 children: [
                   Expanded(
                     child: SizedBox(
-                      height: 224,
+                      height: 200,
                       child: TelemetryCard(
                         title: tx('Hız'),
                         value: speed.toDouble(),
@@ -109,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: SizedBox(
-                      height: 224,
+                      height: 200,
                       child: TelemetryCard(
                         title: 'RPM',
                         value: data.rpm.toDouble(),
@@ -122,54 +134,63 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 10),
+
+              // === CANLI DEĞERLER GRID — 2x2 MODERN KARTLAR ===
               Row(
                 children: [
-                  Expanded(
-                    child: _MiniValue(
-                      label: tx('SU SICAKLIĞI'),
-                      value: '${units.displayTemp(data.engineTemp)} ${units.tempUnit}',
-                      icon: Icons.thermostat_rounded,
-                      alert: data.engineTemp > 110,
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: _MiniValue(
-                      label: tx('AKÜ VOLTAJI'),
-                      value: '${data.voltage.toStringAsFixed(1)} V',
-                      icon: Icons.battery_charging_full_rounded,
-                      alert: data.voltage > 0 && (data.voltage < 11.8 || data.voltage > 15),
-                    ),
-                  ),
+                  Expanded(child: _LiveValueCard(
+                    icon: Icons.thermostat_rounded,
+                    label: tx('SU SICAKLIĞI'),
+                    value: '${units.displayTemp(data.engineTemp)}',
+                    unit: units.tempUnit,
+                    color: data.engineTemp > 110 ? AppColors.danger
+                         : data.engineTemp > 95 ? AppColors.warning
+                         : AppColors.info,
+                    alert: data.engineTemp > 110,
+                  )),
+                  const SizedBox(width: 8),
+                  Expanded(child: _LiveValueCard(
+                    icon: Icons.battery_charging_full_rounded,
+                    label: tx('AKÜ'),
+                    value: data.voltage.toStringAsFixed(1),
+                    unit: 'V',
+                    color: data.voltage > 0 && (data.voltage < 11.8 || data.voltage > 15)
+                        ? AppColors.danger : AppColors.success,
+                    alert: data.voltage > 0 && (data.voltage < 11.8 || data.voltage > 15),
+                  )),
                 ],
-              ),
-              const SizedBox(height: 7),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MiniValue(
-                      label: tx('YAĞ SICAKLIĞI'),
-                      value: obd.oilTempC == null ? '--' : '${obd.oilTempC} °C',
-                      icon: Icons.oil_barrel_rounded,
-                      alert: obd.oilTempC != null && obd.oilTempC! > 125,
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: _MiniValue(
-                      label: 'MAP',
-                      value: data.boostKpa == null ? '--' : '${data.boostKpa} kPa',
-                      icon: Icons.compress_rounded,
-                    ),
-                  ),
-                ],
-              ),
-              _PerformanceShortcut(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PerformanceTestScreen()),
-                ),
               ),
               const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: _LiveValueCard(
+                    icon: Icons.oil_barrel_rounded,
+                    label: tx('YAĞ SICAKLIĞI'),
+                    value: obd.oilTempC == null ? '--' : '${obd.oilTempC}',
+                    unit: '°C',
+                    color: obd.oilTempC != null && obd.oilTempC! > 125
+                        ? AppColors.danger : AppColors.info,
+                    alert: obd.oilTempC != null && obd.oilTempC! > 125,
+                  )),
+                  const SizedBox(width: 8),
+                  Expanded(child: _LiveValueCard(
+                    icon: Icons.compress_rounded,
+                    label: tx('TURBO'),
+                    value: obd.boostGaugeBar != null
+                        ? obd.boostGaugeBar!.toStringAsFixed(1)
+                        : (data.boostKpa == null ? '--' : '${data.boostKpa}'),
+                    unit: obd.boostGaugeBar != null ? 'bar' : 'kPa',
+                    color: AppColors.info,
+                  )),
+                ],
+              ),
+
+              // === EK CANLI SENSÖRLER (varsa) ===
+              if(live) ...[
+                const SizedBox(height: 10),
+                _ExtraLiveMetrics(obd: obd),
+              ],
+
               const SizedBox(height: 10),
               ConnectionButtons(
                 isConnected: obd.isRealMode,
@@ -223,6 +244,216 @@ class _HomeScreenState extends State<HomeScreen> {
   void _snack(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: AppColors.danger),
+    );
+  }
+}
+
+/// Modern canlı değer kartı — gradient arka plan, büyük değer, durum rengi
+class _LiveValueCard extends StatelessWidget {
+  const _LiveValueCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.unit,
+    required this.color,
+    this.alert = false,
+  });
+  final IconData icon;
+  final String label, value, unit;
+  final Color color;
+  final bool alert;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            color.withValues(alpha: .08),
+            Colors.transparent,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: alert ? color.withValues(alpha: .55) : color.withValues(alpha: .18),
+          width: alert ? 1.3 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: color, size: 15),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .5),
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .3,
+                  ),
+                ),
+              ),
+              if (alert)
+                Container(
+                  width: 7, height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                    boxShadow: [BoxShadow(color: color.withValues(alpha: .5), blurRadius: 6)],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  color: alert ? color : Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.8,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Text(
+                unit,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: .4),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Desteklenen ek sensörler — EGR, Yakıt debisi, MAF vb. kompakt satırlar
+class _ExtraLiveMetrics extends StatelessWidget {
+  const _ExtraLiveMetrics({required this.obd});
+  final ObdProvider obd;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <_ExtraItem>[];
+    if (obd.supportsFuelRate && obd.fuelRateLph != null) {
+      items.add(_ExtraItem(Icons.local_gas_station_rounded, tx('YAKIT'), '${obd.fuelRateLph!.toStringAsFixed(1)} L/h', AppColors.warning));
+    }
+    if (obd.supportsMaf && obd.mafGps != null) {
+      items.add(_ExtraItem(Icons.air_rounded, 'MAF', '${obd.mafGps!.toStringAsFixed(1)} g/s', AppColors.info));
+    }
+    if (obd.supportsEgrData && obd.egrCommandedPercent != null) {
+      items.add(_ExtraItem(Icons.air_rounded, 'EGR', '${obd.egrCommandedPercent!.toStringAsFixed(0)}%', AppColors.info));
+    }
+    if (obd.supportsTorqueData && obd.actualTorquePercent != null) {
+      items.add(_ExtraItem(Icons.bolt_rounded, tx('TORK'), '${obd.actualTorquePercent}%', AppColors.accentBright));
+    }
+    if (obd.supportsCatalystTemperature && obd.catalystTempC != null) {
+      items.add(_ExtraItem(Icons.thermostat_rounded, tx('KATALİZÖR'), '${obd.catalystTempC!.toStringAsFixed(0)} °C', AppColors.warning));
+    }
+    final v = obd.controlModuleVoltage ?? obd.data.voltage;
+    if (obd.supportsFuelRailPressure && obd.fuelRailPressureKpa != null) {
+      items.add(_ExtraItem(Icons.oil_barrel_outlined, tx('YAKIT RAYI'), '${(obd.fuelRailPressureKpa!/1000).toStringAsFixed(1)} MPa', AppColors.info));
+    }
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: .06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 6, height: 6,
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.success),
+              ),
+              const SizedBox(width: 7),
+              Text(tx('CANLI SENSÖRLER'), style: TextStyle(
+                color: AppColors.success, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .5,
+              )),
+              const Spacer(),
+              Text('${items.length} ${tx('aktif')}', style: TextStyle(
+                color: Colors.white.withValues(alpha: .35), fontSize: 9, fontWeight: FontWeight.w700,
+              )),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: items.map((item) => _ExtraChip(item: item)).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExtraItem {
+  const _ExtraItem(this.icon, this.label, this.value, this.color);
+  final IconData icon;
+  final String label, value;
+  final Color color;
+}
+
+class _ExtraChip extends StatelessWidget {
+  const _ExtraChip({required this.item});
+  final _ExtraItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: item.color.withValues(alpha: .07),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: item.color.withValues(alpha: .18)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(item.icon, color: item.color, size: 13),
+          const SizedBox(width: 5),
+          Text(item.label, style: TextStyle(
+            color: Colors.white.withValues(alpha: .5), fontSize: 8, fontWeight: FontWeight.w700,
+          )),
+          const SizedBox(width: 6),
+          Text(item.value, style: TextStyle(
+            color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800,
+          )),
+        ],
+      ),
     );
   }
 }
@@ -384,41 +615,6 @@ class _ConnectionSummary extends StatelessWidget {
     );
   }
 }
-
-class _MiniValue extends StatelessWidget {
-  const _MiniValue({required this.label, required this.value, required this.icon, this.alert=false});
-  final String label;
-  final String value;
-  final IconData icon;
-  final bool alert;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: alert ? AppColors.danger : AppColors.accentBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(children:[Icon(icon,color:alert?AppColors.danger:AppColors.accentBright,size:12),const SizedBox(width:5),Expanded(child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white60,fontSize:7.8,fontWeight:FontWeight.w700)))]),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            style: TextStyle(color: alert ? AppColors.danger : Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 
 class _DiagnosticsBanner extends StatelessWidget {
   const _DiagnosticsBanner({required this.onTap});
