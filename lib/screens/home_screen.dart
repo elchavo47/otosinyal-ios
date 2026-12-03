@@ -74,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 OtoEmptyState(
                   icon:Icons.cable_rounded,
                   title:tx('Aracını bağlayalım'),
-                  body:tx('OBD adaptörünü seç; OTOSİNYAL VIN'i okuyup aracı ve desteklenen özellikleri otomatik hazırlasın.'),
+                  body:tx('OBD adaptörünü seç; OTOSİNYAL VIN\'i okuyup aracı ve desteklenen özellikleri otomatik hazırlasın.'),
                   actionLabel:tx('OBD CİHAZINA BAĞLAN'),
                   onAction:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ConnectionScreen())),
                 ),
