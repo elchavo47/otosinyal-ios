@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:otosinyal_obd2/l10n/tx.dart';
+import 'coding_db_strings_service.dart';
 
 class RecoveredVagOption {
   final String title;
@@ -113,6 +114,11 @@ class RecoveredVagAdaptationService {
     'MQB-CAMERA-FUSION': 'recovered_mqb_camera_fusion_adaptations_v1.json',
     'PQ26-NEW-RAPID-2020': 'recovered_pq26_new_rapid_2020_adaptations_v1.json',
     'MQB-SWAP-CUSTOM-CODING': 'recovered_mqb_swap_custom_coding_adaptations_v1.json',
+    'FABIANJ': 'recovered_fabianj_adaptations_v1.json',
+    'TNFFL': 'recovered_tnffl_adaptations_v1.json',
+    'TIGUAN1FL': 'recovered_tiguan1fl_adaptations_v1.json',
+    'YETI': 'recovered_yeti_adaptations_v1.json',
+    'Q7MQ8': 'recovered_q7mq8_adaptations_v1.json',
   };
 
   static List<String> get supportedPlatforms => _files.keys.toList(growable: false);
@@ -194,6 +200,11 @@ class RecoveredVagAdaptationService {
     final common = <String,String>{'RES_ENABLE':tx('Açık'),'RES_DISABLE':tx('Kapalı'),'RES_YES':tx('Evet'),'RES_NO':tx('Hayır')};
     final direct = common[text.toUpperCase()];
     if (direct != null) return direct;
+    // Gerçek codingDB string veritabanından çözümlemeyi dene
+    if (text.startsWith('codingDB_')) {
+      final resolved = CodingDbStringsService.resolve(text);
+      if (resolved != text && resolved.isNotEmpty) return resolved;
+    }
     text = text.replaceFirst(RegExp(r'^RES:'), '');
     text = text.replaceFirst(RegExp(r'^codingDB_opt_'), '');
     text = text.replaceFirst(RegExp(r'^codingDB_'), '');

@@ -15,6 +15,16 @@ class VagLongCodingService {
     VagLongCodingModule(module:'01',name:'01 • Motor ECU',requestId:'7E0',responseId:'7E8',writeAllowed:false,safetyCritical:true),
     VagLongCodingModule(module:'02',name:tx('02 • Şanzıman'),requestId:'7E1',responseId:'7E9',writeAllowed:false,safetyCritical:true),
     VagLongCodingModule(module:'A5',name:tx('A5 • Ön Kamera / Sürücü Asistanı'),requestId:'74F',responseId:'7B9',writeAllowed:false,safetyCritical:true),
+    VagLongCodingModule(module:'08',name:tx('08 • Klima / HVAC'),requestId:'714',responseId:'77E',writeAllowed:true),
+    VagLongCodingModule(module:'10',name:tx('10 • Park Yardımı'),requestId:'76D',responseId:'7D7',writeAllowed:true),
+    VagLongCodingModule(module:'13',name:tx('13 • Uyarlanabilir Süspansiyon'),requestId:'731',responseId:'79B',writeAllowed:false,safetyCritical:true),
+    VagLongCodingModule(module:'36',name:tx('36 • Sürücü Koltuğu'),requestId:'742',responseId:'7AC',writeAllowed:true),
+    VagLongCodingModule(module:'42',name:tx('42 • Sürücü Kapısı'),requestId:'746',responseId:'7B0',writeAllowed:true),
+    VagLongCodingModule(module:'47',name:tx('47 • Ses Sistemi'),requestId:'7B1',responseId:'77B',writeAllowed:true),
+    VagLongCodingModule(module:'52',name:tx('52 • Yolcu Kapısı'),requestId:'74E',responseId:'7B8',writeAllowed:true),
+    VagLongCodingModule(module:'65',name:tx('65 • Lastik Basıncı (TPMS)'),requestId:'755',responseId:'7BF',writeAllowed:true),
+    VagLongCodingModule(module:'6C',name:tx('6C • Arka Sol Kapı'),requestId:'769',responseId:'7D3',writeAllowed:true),
+    VagLongCodingModule(module:'6D',name:tx('6D • Arka Sağ Kapı'),requestId:'76A',responseId:'7D4',writeAllowed:true),
   ];
 
   static Future<List<String>> backupCommands(String platform, String module) async {

@@ -293,7 +293,7 @@ class ObdProvider extends ChangeNotifier {
   String _activeProtocolSelector = '0';
   int _slowPollTick = 0;
   int _advancedPollIndex = 0;
-  static const List<int> _advancedPollPids = <int>[0x11, 0x2C, 0x2D, 0x23, 0x42, 0x46, 0x5E, 0x5C, 0x10, 0x04, 0x61, 0x62, 0x63, 0x1F, 0x21, 0x3C];
+  static const List<int> _advancedPollPids = <int>[0x04, 0x06, 0x07, 0x0E, 0x0F, 0x11, 0x2C, 0x2D, 0x23, 0x2F, 0x33, 0x42, 0x46, 0x5E, 0x5C, 0x10, 0x61, 0x62, 0x63, 0x1F, 0x21, 0x3C];
   Set<int> get supportedMode01Pids => Set.unmodifiable({..._supportedMode01Pids, ..._runtimeConfirmedPids});
 
   String? _protocolName;
@@ -777,6 +777,30 @@ class ObdProvider extends ChangeNotifier {
             break;
           case 0x0B:
             if (p.length >= 2) return current.copyWith(boostKpa: p[1]);
+            break;
+        case 0x04:
+            if (p.length >= 2) return current.copyWith(engineLoadPercent: (p[1] * 100 / 255).round());
+            break;
+        case 0x06:
+            if (p.length >= 2) return current.copyWith(shortFuelTrimB1: (p[1] - 128) * 100.0 / 128.0);
+            break;
+        case 0x07:
+            if (p.length >= 2) return current.copyWith(longFuelTrimB1: (p[1] - 128) * 100.0 / 128.0);
+            break;
+        case 0x0E:
+            if (p.length >= 2) return current.copyWith(timingAdvance: p[1] / 2.0 - 64.0);
+            break;
+        case 0x0F:
+            if (p.length >= 2) return current.copyWith(intakeAirTemp: p[1] - 40);
+            break;
+        case 0x11:
+            if (p.length >= 2) return current.copyWith(throttlePercent: p[1] * 100.0 / 255.0);
+            break;
+        case 0x2F:
+            if (p.length >= 2) return current.copyWith(fuelTankLevel: p[1] * 100.0 / 255.0);
+            break;
+        case 0x33:
+            if (p.length >= 2) return current.copyWith(barometricKpa: p[1]);
             break;
         }
       } catch (_) {}
@@ -3291,11 +3315,29 @@ class ObdProvider extends ChangeNotifier {
       notifyListeners();
 
       _slowPollTick++;
-      // Medium lane: temperature + MAP every fourth fast cycle.
+      // Medium lane: temperature + MAP + load + throttle every fourth fast cycle.
       if (_slowPollTick % 4 == 0) {
         batch = _parsePidResponse(await _sendAndWait('0105', timeout: const Duration(milliseconds: 1200)), batch);
         if (_exclusiveDiagnosticOperation) continue;
         batch = _parsePidResponse(await _sendAndWait('010B', timeout: const Duration(milliseconds: 1200)), batch);
+        if (_exclusiveDiagnosticOperation) continue;
+        batch = _parsePidResponse(await _sendAndWait('0104', timeout: const Duration(milliseconds: 1200)), batch);
+        if (_exclusiveDiagnosticOperation) continue;
+        batch = _parsePidResponse(await _sendAndWait('0111', timeout: const Duration(milliseconds: 1200)), batch);
+      }
+      // Intake air temp + fuel trim every 8th cycle
+      if (_slowPollTick % 8 == 0) {
+        batch = _parsePidResponse(await _sendAndWait('010F', timeout: const Duration(milliseconds: 1200)), batch);
+        if (_exclusiveDiagnosticOperation) continue;
+        batch = _parsePidResponse(await _sendAndWait('0106', timeout: const Duration(milliseconds: 1200)), batch);
+        if (_exclusiveDiagnosticOperation) continue;
+        batch = _parsePidResponse(await _sendAndWait('0107', timeout: const Duration(milliseconds: 1200)), batch);
+      }
+      // Fuel tank + timing advance every 16th cycle
+      if (_slowPollTick % 16 == 0) {
+        batch = _parsePidResponse(await _sendAndWait('012F', timeout: const Duration(milliseconds: 1200)), batch);
+        if (_exclusiveDiagnosticOperation) continue;
+        batch = _parsePidResponse(await _sendAndWait('010E', timeout: const Duration(milliseconds: 1200)), batch);
       }
 
       // Adapter voltage changes slowly; don't waste one ELM round-trip per frame.
@@ -3310,8 +3352,15 @@ class ObdProvider extends ChangeNotifier {
         final pid = _advancedPollPids[_advancedPollIndex % _advancedPollPids.length];
         _advancedPollIndex = (_advancedPollIndex + 1) % _advancedPollPids.length;
         await _readAdvancedPidOnce(pid);
+        // Sync advanced PID values back into the ObdData batch for dashboard display
         if (pid == 0x42 && _controlModuleVoltage != null) {
           batch = batch.copyWith(voltage: _controlModuleVoltage);
+        } else if (pid == 0x04 && _engineLoadPercent != null) {
+          batch = batch.copyWith(engineLoadPercent: _engineLoadPercent);
+        } else if (pid == 0x11 && _throttlePositionPercent != null) {
+          batch = batch.copyWith(throttlePercent: _throttlePositionPercent);
+        } else if (pid == 0x33 && _barometricKpa != null) {
+          batch = batch.copyWith(barometricKpa: _barometricKpa);
         }
       }
 

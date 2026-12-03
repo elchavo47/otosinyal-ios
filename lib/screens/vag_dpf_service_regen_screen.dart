@@ -14,7 +14,7 @@ class VagDpfServiceRegenScreen extends StatefulWidget {
 }
 
 class _VagDpfServiceRegenScreenState extends State<VagDpfServiceRegenScreen> {
-  static const _supportedPlatforms = ['MQB', 'MLB-A4B9', 'PQ35'];
+  static const _supportedPlatforms = ['MQB', 'MLB-A4B9', 'PQ35', 'PQ26', 'FABIANJ', 'YETI', 'TNFFL', 'TIGUAN1FL', 'Q7MQ8', 'MEB'];
   String _platform = 'MQB';
   bool _busy = false;
   RecoveredVagAdaptation? _routine;
