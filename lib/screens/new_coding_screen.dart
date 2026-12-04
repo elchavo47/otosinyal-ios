@@ -405,6 +405,11 @@ class _FeatureScreenState extends State<_FeatureScreen> {
             _selectedCategory = profile.usedCategories.first;
           }
         });
+        // OBD bağlıysa otomatik oku
+        final obd = context.read<ObdProvider>();
+        if (obd.isRealMode) {
+          _readAllFeatures();
+        }
       }
     } catch (e) {
       if (mounted) setState(() { _error = e.toString(); _loading = false; });
@@ -713,30 +718,6 @@ class _FeatureCard extends StatelessWidget {
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.label, required this.value});
-  final String label, value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .05),
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: TextStyle(color: Colors.white.withValues(alpha: .3), fontSize: 9, fontWeight: FontWeight.w700)),
-          const SizedBox(width: 3),
-          Text(value, style: const TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.w700, fontFamily: 'monospace')),
-        ],
-      ),
-    );
-  }
-}
-
 // ─── ÖZELLİK DETAY BOTTOM SHEET ──────────────────────────────
 class _FeatureDetailSheet extends StatefulWidget {
   const _FeatureDetailSheet({
@@ -753,8 +734,6 @@ class _FeatureDetailSheet extends StatefulWidget {
 }
 
 class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
-  bool _showTechnical = false;
-
   @override
   Widget build(BuildContext context) {
     final feature = widget.feature;
@@ -778,12 +757,6 @@ class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
       statusColor = Colors.white38;
       statusText = tx('KAPALI');
       statusIcon = Icons.cancel_rounded;
-    }
-
-    // Mevcut byte değerini göster
-    String currentByteHex = '—';
-    if (hasLive && feature.byteIndex < liveBytes!.length) {
-      currentByteHex = liveBytes![feature.byteIndex].toRadixString(16).toUpperCase().padLeft(2, '0');
     }
 
     return Container(
@@ -856,54 +829,6 @@ class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
                     style: TextStyle(color: Colors.white.withValues(alpha: .5), fontSize: 13, height: 1.4),
                   ),
                 ],
-
-                const SizedBox(height: 16),
-
-                // Teknik bilgiler (açılır/kapanır)
-                GestureDetector(
-                  onTap: () => setState(() => _showTechnical = !_showTechnical),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .04),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withValues(alpha: .06)),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.code_rounded, color: Colors.white30, size: 16),
-                            const SizedBox(width: 8),
-                            Text(tx('Teknik Bilgiler'), style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w700)),
-                            const Spacer(),
-                            Icon(
-                              _showTechnical ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                              color: Colors.white30,
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                        if (_showTechnical) ...[
-                          const SizedBox(height: 10),
-                          _DetailRow(label: tx('DID Komutu'), value: feature.commandRead),
-                          const SizedBox(height: 8),
-                          _DetailRow(label: tx('Byte İndeksi'), value: '${feature.byteIndex}'),
-                          const SizedBox(height: 8),
-                          _DetailRow(label: tx('Bit Maskesi'), value: '0x${feature.bitMask}'),
-                          const SizedBox(height: 8),
-                          _DetailRow(label: tx('Aktif Değer'), value: '0x${feature.valueOn}'),
-                          if (feature.valueOff != null) ...[
-                            const SizedBox(height: 8),
-                            _DetailRow(label: tx('Pasif Değer'), value: '0x${feature.valueOff}'),
-                          ],
-                          const SizedBox(height: 8),
-                          _DetailRow(label: tx('Mevcut Byte'), value: '0x$currentByteHex'),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
 
                 const SizedBox(height: 16),
 
@@ -993,30 +918,6 @@ class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-  final String label, value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: .4), fontSize: 12)),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'monospace',
-          ),
-        ),
-      ],
     );
   }
 }
