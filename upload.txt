@@ -1,0 +1,13 @@
+Running altool at path '/Applications/Xcode_26.6.app/Contents/SharedFrameworks/ContentDelivery.framework/Resources/altool'...
+
+2026-12-04 10:54:59.786  INFO: [ContentDelivery.Uploader.A4D06C780] 
+==========================================
+UPLOAD SUCCEEDED with no errors, 1 warning
+Delivery UUID: e11c8087-4601-42f8-8b4b-7290db505f13
+Transferred 58359044 bytes in 1.230 seconds (47.4MB/s, 379.508Mbps)
+==========================================
+2026-12-04 10:54:59.789  WARN: [altool.A4D06C780] SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution. (90725)
+   server_warning : 
+      code : 90725
+      description : SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+No errors, 1 warnings, uploading archive at '/Users/runner/work/otosinyal-ios/otosinyal-ios/ipa/otosinyal_obd2.ipa'.
