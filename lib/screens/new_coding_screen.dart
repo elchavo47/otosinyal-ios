@@ -448,6 +448,65 @@ class _FeatureScreenState extends State<_FeatureScreen> {
     _snack(tx('Tüm değerler okundu'));
   }
 
+  /// Bir feature'ın değerini ECU'ya yaz (UDS WriteDataByIdentifier 0x2E)
+  Future<bool> writeFeature(CodingFeature feature, bool activate) async {
+    final obd = context.read<ObdProvider>();
+    if (!obd.isRealMode) return false;
+
+    // 1) Mevcut byte'ları oku
+    final readCmd = feature.commandRead; // örn: "22 06 00"
+    final raw = await obd.sendRaw(readCmd, timeout: const Duration(seconds: 5));
+    if (raw == null || raw.isEmpty) return false;
+    final currentBytes = _parseHexResponse(raw);
+    if (currentBytes.isEmpty || feature.byteIndex >= currentBytes.length) return false;
+
+    // UDS response: ilk 3 byte header (62 XX XX), geri kalanı data
+    // commandRead: "22 XX XX" → DID = XX XX
+    // Response: "62 XX XX [data...]" → data currentBytes[3:]'den başlar
+    // Ama _parseHexResponse tüm response'ı parse ediyor, header dahil
+    // Header: 62 + DID (2 byte) = 3 byte, data = currentBytes[3:]
+    final headerLen = 3; // 62 + 2 byte DID
+    if (currentBytes.length <= headerLen) return false;
+    final dataBytes = List<int>.from(currentBytes.sublist(headerLen));
+
+    // 2) Hedef byte'ı değiştir
+    final mask = int.tryParse(feature.bitMask, radix: 16) ?? 0xFF;
+    final targetValue = activate
+        ? (int.tryParse(feature.valueOn, radix: 16) ?? 0)
+        : (int.tryParse(feature.valueOff ?? '00', radix: 16) ?? 0);
+
+    // Byte index data kısmına göre
+    if (feature.byteIndex >= dataBytes.length) return false;
+    dataBytes[feature.byteIndex] = (dataBytes[feature.byteIndex] & ~mask) | (targetValue & mask);
+
+    // 3) Write komutu oluştur: 2E + DID + yeni data
+    // commandRead: "22 06 00" → DID kısmı: "06 00"
+    final parts = readCmd.trim().split(RegExp(r'\s+'));
+    if (parts.length < 2) return false;
+    final did = parts.sublist(1).join(' '); // "06 00"
+    final dataHex = dataBytes.map((b) => b.toRadixString(16).toUpperCase().padLeft(2, '0')).join(' ');
+    final writeCmd = '2E $did $dataHex';
+
+    // 4) Yaz
+    final writeRaw = await obd.sendRaw(writeCmd, timeout: const Duration(seconds: 8));
+    if (writeRaw == null) return false;
+
+    // UDS pozitif yanıt: 6E + DID
+    final writeClean = writeRaw.replaceAll(RegExp(r'[^0-9A-Fa-f]'), '').toUpperCase();
+    if (!writeClean.startsWith('6E')) return false;
+
+    // 5) Doğrulama: tekrar oku
+    final verifyRaw = await obd.sendRaw(readCmd, timeout: const Duration(seconds: 5));
+    if (verifyRaw != null && verifyRaw.isNotEmpty) {
+      final verifyBytes = _parseHexResponse(verifyRaw);
+      if (verifyBytes.isNotEmpty) {
+        setState(() => _liveValues[readCmd] = verifyBytes);
+      }
+    }
+
+    return true;
+  }
+
   List<int> _parseHexResponse(String raw) {
     final clean = raw.replaceAll(RegExp(r'[^0-9A-Fa-f]'), '');
     if (clean.length < 2 || clean.length.isOdd) return [];
@@ -572,6 +631,7 @@ class _FeatureScreenState extends State<_FeatureScreen> {
                           feature: f,
                           liveBytes: live,
                           isConnected: obd.isRealMode,
+                          onWrite: (feat, activate) => writeFeature(feat, activate),
                         );
                       },
                     ),
@@ -584,10 +644,11 @@ class _FeatureScreenState extends State<_FeatureScreen> {
 }
 
 class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({required this.feature, this.liveBytes, required this.isConnected});
+  const _FeatureCard({required this.feature, this.liveBytes, required this.isConnected, this.onWrite});
   final CodingFeature feature;
   final List<int>? liveBytes;
   final bool isConnected;
+  final Future<bool> Function(CodingFeature, bool)? onWrite;
 
   @override
   Widget build(BuildContext context) {
@@ -622,6 +683,7 @@ class _FeatureCard extends StatelessWidget {
                 feature: feature,
                 liveBytes: liveBytes,
                 isConnected: isConnected,
+                onWrite: onWrite,
               ),
             );
           },
@@ -724,16 +786,20 @@ class _FeatureDetailSheet extends StatefulWidget {
     required this.feature,
     this.liveBytes,
     required this.isConnected,
+    this.onWrite,
   });
   final CodingFeature feature;
   final List<int>? liveBytes;
   final bool isConnected;
+  final Future<bool> Function(CodingFeature, bool)? onWrite;
 
   @override
   State<_FeatureDetailSheet> createState() => _FeatureDetailSheetState();
 }
 
 class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
+  bool _writing = false;
+
   @override
   Widget build(BuildContext context) {
     final feature = widget.feature;
@@ -860,31 +926,39 @@ class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton.icon(
-                      onPressed: () {
+                      onPressed: _writing ? null : () async {
                         HapticFeedback.mediumImpact();
-                        // TODO: kodlama yazma işlemi
+                        final activate = !isActive!;
+                        setState(() => _writing = true);
+                        final ok = await widget.onWrite?.call(feature, activate) ?? false;
+                        if (!mounted) return;
+                        setState(() => _writing = false);
                         Navigator.of(context).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              isActive!
-                                  ? tx('Devre dışı bırakma henüz uygulanmadı')
-                                  : tx('Aktifleştirme henüz uygulanmadı'),
+                              ok
+                                  ? tx(activate ? 'Özellik aktifleştirildi' : 'Özellik devre dışı bırakıldı')
+                                  : tx('Kodlama yazılamadı — ECU yanıt vermedi'),
                             ),
-                            backgroundColor: AppColors.cardBg,
+                            backgroundColor: ok ? AppColors.success : AppColors.danger,
                           ),
                         );
                       },
-                      icon: Icon(
-                        isActive! ? Icons.toggle_off_rounded : Icons.toggle_on_rounded,
-                        size: 22,
-                      ),
+                      icon: _writing
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : Icon(
+                              isActive! ? Icons.toggle_off_rounded : Icons.toggle_on_rounded,
+                              size: 22,
+                            ),
                       label: Text(
-                        isActive ? tx('Devre Dışı Bırak') : tx('Aktif Et'),
+                        _writing
+                            ? tx('Yazılıyor...')
+                            : (isActive! ? tx('Devre Dışı Bırak') : tx('Aktif Et')),
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isActive ? AppColors.danger : AppColors.success,
+                        backgroundColor: isActive! ? AppColors.danger : AppColors.success,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
