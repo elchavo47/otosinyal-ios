@@ -293,7 +293,6 @@ class _EcuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final writableColor = ecu.writable ? AppColors.success : AppColors.warning;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
@@ -314,13 +313,10 @@ class _EcuCard extends StatelessWidget {
                 Container(
                   width: 36, height: 36,
                   decoration: BoxDecoration(
-                    color: writableColor.withValues(alpha: .1),
+                    color: AppColors.success.withValues(alpha: .1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(
-                    ecu.writable ? Icons.edit_rounded : Icons.visibility_rounded,
-                    color: writableColor, size: 18,
-                  ),
+                  child: const Icon(Icons.edit_rounded, color: AppColors.success, size: 18),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -343,17 +339,6 @@ class _EcuCard extends StatelessWidget {
                         ],
                       ),
                     ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: writableColor.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    ecu.writable ? tx('YAZILIR') : tx('OKUNUR'),
-                    style: TextStyle(color: writableColor, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .3),
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -735,38 +720,6 @@ class _FeatureCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                if (feature.writable)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.success.withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.edit_rounded, color: AppColors.success, size: 10),
-                        const SizedBox(width: 3),
-                        Text(tx('Kodlanabilir'), style: TextStyle(color: AppColors.success, fontSize: 9, fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .05),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.lock_rounded, color: Colors.white30, size: 10),
-                        const SizedBox(width: 3),
-                        Text(tx('Salt Okunur'), style: TextStyle(color: Colors.white30, fontSize: 9, fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                  ),
                 const Spacer(),
                 Icon(Icons.chevron_right_rounded, color: Colors.white.withValues(alpha: .2), size: 18),
               ],
@@ -921,7 +874,7 @@ class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
                       ],
                     ),
                   )
-                else if (feature.writable && hasLive)
+                else if (hasLive)
                   SizedBox(
                     width: double.infinity,
                     height: 48,
@@ -962,27 +915,6 @@ class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                    ),
-                  )
-                else if (!feature.writable)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .04),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.lock_rounded, color: Colors.white38, size: 18),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            tx('Bu özellik salt okunur — kodlama yapılamaz'),
-                            style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
 
