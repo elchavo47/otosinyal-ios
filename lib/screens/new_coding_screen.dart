@@ -604,7 +604,24 @@ class _FeatureCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Container(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            showModalBottomSheet(
+              context: context,
+              backgroundColor: Colors.transparent,
+              isScrollControlled: true,
+              builder: (_) => _FeatureDetailSheet(
+                feature: feature,
+                liveBytes: liveBytes,
+                isConnected: isConnected,
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
           color: AppColors.cardBg,
@@ -651,12 +668,6 @@ class _FeatureCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                _InfoChip(label: 'DID', value: feature.commandRead),
-                const SizedBox(width: 6),
-                _InfoChip(label: 'Byte', value: '${feature.byteIndex}'),
-                const SizedBox(width: 6),
-                _InfoChip(label: 'Mask', value: feature.bitMask),
-                const Spacer(),
                 if (feature.writable)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -669,18 +680,33 @@ class _FeatureCard extends StatelessWidget {
                       children: [
                         Icon(Icons.edit_rounded, color: AppColors.success, size: 10),
                         const SizedBox(width: 3),
-                        Text(tx('Yazılabilir'), style: TextStyle(color: AppColors.success, fontSize: 9, fontWeight: FontWeight.w700)),
+                        Text(tx('Kodlanabilir'), style: TextStyle(color: AppColors.success, fontSize: 9, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   )
-                else if (feature.writeBlockedReason != null)
-                  Text(
-                    feature.writeBlockedReason!.replaceAll('_', ' '),
-                    style: TextStyle(color: Colors.white.withValues(alpha: .25), fontSize: 9),
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .05),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.lock_rounded, color: Colors.white30, size: 10),
+                        const SizedBox(width: 3),
+                        Text(tx('Salt Okunur'), style: TextStyle(color: Colors.white30, fontSize: 9, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
                   ),
+                const Spacer(),
+                Icon(Icons.chevron_right_rounded, color: Colors.white.withValues(alpha: .2), size: 18),
               ],
             ),
           ],
+        ),
+      ),
         ),
       ),
     );
@@ -707,6 +733,290 @@ class _InfoChip extends StatelessWidget {
           Text(value, style: const TextStyle(color: Colors.white54, fontSize: 9, fontWeight: FontWeight.w700, fontFamily: 'monospace')),
         ],
       ),
+    );
+  }
+}
+
+// ─── ÖZELLİK DETAY BOTTOM SHEET ──────────────────────────────
+class _FeatureDetailSheet extends StatefulWidget {
+  const _FeatureDetailSheet({
+    required this.feature,
+    this.liveBytes,
+    required this.isConnected,
+  });
+  final CodingFeature feature;
+  final List<int>? liveBytes;
+  final bool isConnected;
+
+  @override
+  State<_FeatureDetailSheet> createState() => _FeatureDetailSheetState();
+}
+
+class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
+  bool _showTechnical = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final feature = widget.feature;
+    final liveBytes = widget.liveBytes;
+    final isConnected = widget.isConnected;
+    final hasLive = liveBytes != null;
+    final isActive = hasLive ? feature.isActive(liveBytes!) : null;
+
+    Color statusColor;
+    String statusText;
+    IconData statusIcon;
+    if (!hasLive) {
+      statusColor = Colors.white24;
+      statusText = tx('Değer okunamadı');
+      statusIcon = Icons.help_outline_rounded;
+    } else if (isActive!) {
+      statusColor = AppColors.success;
+      statusText = tx('AKTİF');
+      statusIcon = Icons.check_circle_rounded;
+    } else {
+      statusColor = Colors.white38;
+      statusText = tx('KAPALI');
+      statusIcon = Icons.cancel_rounded;
+    }
+
+    // Mevcut byte değerini göster
+    String currentByteHex = '—';
+    if (hasLive && feature.byteIndex < liveBytes!.length) {
+      currentByteHex = liveBytes![feature.byteIndex].toRadixString(16).toUpperCase().padLeft(2, '0');
+    }
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Tutma çizgisi
+          Container(
+            margin: const EdgeInsets.only(top: 10, bottom: 14),
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .15),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Başlık + Durum
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        feature.label,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: statusColor.withValues(alpha: .3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(statusIcon, color: statusColor, size: 14),
+                          const SizedBox(width: 4),
+                          Text(
+                            statusText,
+                            style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w800),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                // Açıklama
+                if (feature.description != null && feature.description!.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    feature.description!,
+                    style: TextStyle(color: Colors.white.withValues(alpha: .5), fontSize: 13, height: 1.4),
+                  ),
+                ],
+
+                const SizedBox(height: 16),
+
+                // Teknik bilgiler (açılır/kapanır)
+                GestureDetector(
+                  onTap: () => setState(() => _showTechnical = !_showTechnical),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .04),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white.withValues(alpha: .06)),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.code_rounded, color: Colors.white30, size: 16),
+                            const SizedBox(width: 8),
+                            Text(tx('Teknik Bilgiler'), style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w700)),
+                            const Spacer(),
+                            Icon(
+                              _showTechnical ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                              color: Colors.white30,
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                        if (_showTechnical) ...[
+                          const SizedBox(height: 10),
+                          _DetailRow(label: tx('DID Komutu'), value: feature.commandRead),
+                          const SizedBox(height: 8),
+                          _DetailRow(label: tx('Byte İndeksi'), value: '${feature.byteIndex}'),
+                          const SizedBox(height: 8),
+                          _DetailRow(label: tx('Bit Maskesi'), value: '0x${feature.bitMask}'),
+                          const SizedBox(height: 8),
+                          _DetailRow(label: tx('Aktif Değer'), value: '0x${feature.valueOn}'),
+                          if (feature.valueOff != null) ...[
+                            const SizedBox(height: 8),
+                            _DetailRow(label: tx('Pasif Değer'), value: '0x${feature.valueOff}'),
+                          ],
+                          const SizedBox(height: 8),
+                          _DetailRow(label: tx('Mevcut Byte'), value: '0x$currentByteHex'),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Durum ve yazma butonu
+                if (!isConnected)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withValues(alpha: .08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.warning.withValues(alpha: .2)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.bluetooth_disabled_rounded, color: AppColors.warning, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            tx('Kodlama yapmak için OBD adaptörüne bağlanın'),
+                            style: TextStyle(color: AppColors.warning, fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (feature.writable && hasLive)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        HapticFeedback.mediumImpact();
+                        // TODO: kodlama yazma işlemi
+                        Navigator.of(context).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              isActive!
+                                  ? tx('Devre dışı bırakma henüz uygulanmadı')
+                                  : tx('Aktifleştirme henüz uygulanmadı'),
+                            ),
+                            backgroundColor: AppColors.cardBg,
+                          ),
+                        );
+                      },
+                      icon: Icon(
+                        isActive! ? Icons.toggle_off_rounded : Icons.toggle_on_rounded,
+                        size: 22,
+                      ),
+                      label: Text(
+                        isActive ? tx('Devre Dışı Bırak') : tx('Aktif Et'),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isActive ? AppColors.danger : AppColors.success,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  )
+                else if (!feature.writable)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .04),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.lock_rounded, color: Colors.white38, size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            tx('Bu özellik salt okunur — kodlama yapılamaz'),
+                            style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                SizedBox(height: MediaQuery.of(context).padding.bottom + 20),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value});
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: .4), fontSize: 12)),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'monospace',
+          ),
+        ),
+      ],
     );
   }
 }

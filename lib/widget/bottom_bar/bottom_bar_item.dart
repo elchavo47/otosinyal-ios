@@ -31,21 +31,16 @@ class BottomBarItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
+              SizedBox(
                 width: 56,
                 height: 30,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isActive ? AppColors.accent.withValues(alpha: .18) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: SvgPicture.asset(
-                  data.iconPath,
-                  width: 21,
-                  height: 21,
-                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                child: Center(
+                  child: SvgPicture.asset(
+                    data.iconPath,
+                    width: 21,
+                    height: 21,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  ),
                 ),
               ),
               const SizedBox(height: 3),
