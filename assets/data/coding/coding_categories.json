@@ -1,0 +1,170 @@
+{
+  "comfort": {
+    "label": "Konfor",
+    "icon": "bed-outline"
+  },
+  "display": {
+    "label": "Ekran",
+    "icon": "tv-outline"
+  },
+  "performance": {
+    "label": "Performans",
+    "icon": "speedometer-outline"
+  },
+  "lighting": {
+    "label": "Aydınlatma",
+    "icon": "lightbulb-outline"
+  },
+  "safety": {
+    "label": "Güvenlik",
+    "icon": "shield-outline"
+  },
+  "climate": {
+    "label": "Klima",
+    "icon": "thermometer"
+  },
+  "multimedia": {
+    "label": "Multimedya",
+    "icon": "monitor"
+  },
+  "configuration": {
+    "label": "Fabrika konfigürasyonu",
+    "icon": "construct-outline"
+  },
+  "doors_windows": {
+    "label": "Kapılar ve Camlar",
+    "icon": "car-door"
+  },
+  "instruments": {
+    "label": "Gösterge Paneli",
+    "icon": "speedometer"
+  },
+  "engine": {
+    "label": "Motor",
+    "icon": "engine-outline"
+  },
+  "transmission": {
+    "label": "Şanzıman",
+    "icon": "cog-outline"
+  },
+  "suspension": {
+    "label": "Süspansiyon",
+    "icon": "car-outline"
+  },
+  "brakes": {
+    "label": "Frenler",
+    "icon": "car-brake-abs"
+  },
+  "steering": {
+    "label": "Direksiyon",
+    "icon": "steering"
+  },
+  "driver_assistance": {
+    "label": "Sürücü Destek",
+    "icon": "car-cruise-control"
+  },
+  "exterior": {
+    "label": "Dış Görünüm",
+    "icon": "car-side"
+  },
+  "interior": {
+    "label": "İç Mekan",
+    "icon": "car-seat"
+  },
+  "electrical": {
+    "label": "Elektrik",
+    "icon": "flash-outline"
+  },
+  "diagnostics": {
+    "label": "Teşhis",
+    "icon": "clipboard-pulse-outline"
+  },
+  "network": {
+    "label": "Ağ",
+    "icon": "lan"
+  },
+  "coding": {
+    "label": "Kodlama",
+    "icon": "code-tags"
+  },
+  "misc": {
+    "label": "Diğer",
+    "icon": "dots-horizontal"
+  },
+  "hidden": {
+    "label": "Gizli Özellikler",
+    "icon": "eye-off-outline"
+  },
+  "sound": {
+    "label": "Ses",
+    "icon": "volume-high"
+  },
+  "mirror": {
+    "label": "Aynalar",
+    "icon": "mirror"
+  },
+  "wiper": {
+    "label": "Silecekler",
+    "icon": "wiper-wash"
+  },
+  "parking": {
+    "label": "Park",
+    "icon": "parking"
+  },
+  "seat": {
+    "label": "Koltuklar",
+    "icon": "car-seat"
+  },
+  "trunk": {
+    "label": "Bagaj",
+    "icon": "bag-suitcase-outline"
+  },
+  "fuel": {
+    "label": "Yakıt",
+    "icon": "fuel"
+  },
+  "exhaust": {
+    "label": "Egzoz",
+    "icon": "weather-windy"
+  },
+  "tires": {
+    "label": "Lastikler",
+    "icon": "tire"
+  },
+  "battery": {
+    "label": "Akü",
+    "icon": "car-battery"
+  },
+  "start_stop": {
+    "label": "Start/Stop",
+    "icon": "power"
+  },
+  "cruise_control": {
+    "label": "Hız Sabitleme",
+    "icon": "car-cruise-control"
+  },
+  "lane_assist": {
+    "label": "Şerit Takip",
+    "icon": "road"
+  },
+  "camera": {
+    "label": "Kamera",
+    "icon": "camera-outline"
+  },
+  "radar": {
+    "label": "Radar",
+    "icon": "radar"
+  },
+  "key": {
+    "label": "Anahtar",
+    "icon": "key-variant"
+  },
+  "alarm": {
+    "label": "Alarm",
+    "icon": "alarm-light-outline"
+  },
+  "service": {
+    "label": "Servis",
+    "icon": "wrench-outline"
+  }
+}

@@ -593,6 +593,16 @@ class ObdProvider extends ChangeNotifier {
     }
   }
 
+  /// Dışarıdan ham OBD komutu göndermek için (kodlama ekranı vb.)
+  Future<String?> sendRaw(String command, {Duration timeout = const Duration(seconds: 5)}) async {
+    if (!_isRealMode || !_connection.isConnected) return null;
+    try {
+      return await _sendAndWait(command, timeout: timeout);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<String> _sendAndWait(
     String command, {
     Duration timeout = const Duration(milliseconds: 4500),

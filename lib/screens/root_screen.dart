@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:otosinyal_obd2/providers/obd_provider.dart';
 import 'package:otosinyal_obd2/screens/auto_vin_scan_screen.dart';
 import 'package:otosinyal_obd2/screens/advanced_diagnostics_screen.dart';
-import 'package:otosinyal_obd2/screens/coding_screen.dart';
+import 'package:otosinyal_obd2/screens/new_coding_screen.dart';
 import 'package:otosinyal_obd2/screens/dtc_screen.dart';
 import 'package:otosinyal_obd2/widget/bottom_bar/custom_bottom_bar.dart';
 import 'home_screen.dart';
@@ -27,7 +27,7 @@ class _RootScreenState extends State<RootScreen> {
     const HomeScreen(),
     const AdvancedDiagnosticsScreen(),
     const DtcScreen(),
-    const CodingScreen(),
+    const NewCodingScreen(),
   ];
 
   @override

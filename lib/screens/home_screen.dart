@@ -15,7 +15,6 @@ import 'package:otosinyal_obd2/widget/home_screen/header_bar.dart';
 import 'package:otosinyal_obd2/widget/home_screen/telemetry_card.dart';
 import 'package:otosinyal_obd2/screens/car_screen.dart';
 import 'package:otosinyal_obd2/screens/performance_test_screen.dart';
-import 'package:otosinyal_obd2/screens/live_pid_chart_screen.dart';
 import 'package:otosinyal_obd2/l10n/tx.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -95,15 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 12),
 
-              // === PERFORMANS TESTİ — HER ZAMAN GÖRÜNÜR ===
-              _PerformanceShortcut(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PerformanceTestScreen()),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // === HIZ + RPM GÖSTERGE ===
+              // === BENTO GRID: HIZ + RPM ===
               Row(
                 children: [
                   Expanded(
@@ -135,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 10),
 
-              // === CANLI DEĞERLER GRID — 2x2 MODERN KARTLAR ===
+              // === BENTO GRID — CANLI DEĞERLER ===
               Row(
                 children: [
                   Expanded(child: _LiveValueCard(
@@ -183,6 +174,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: AppColors.info,
                   )),
                 ],
+              ),
+
+              // === PERFORMANS TESTİ — KOMPAKT BENTO KARTI ===
+              const SizedBox(height: 8),
+              _BentoActionCard(
+                icon: Icons.speed_rounded,
+                label: tx('Performans Testi'),
+                subtitle: '0-100 · 60-100 · 100-200',
+                color: AppColors.accentBright,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PerformanceTestScreen()),
+                ),
               ),
 
               // === EK CANLI SENSÖRLER (varsa) ===
@@ -458,8 +461,18 @@ class _ExtraChip extends StatelessWidget {
   }
 }
 
-class _PerformanceShortcut extends StatelessWidget {
-  const _PerformanceShortcut({required this.onTap});
+class _BentoActionCard extends StatelessWidget {
+  const _BentoActionCard({
+    required this.icon,
+    required this.label,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final String subtitle;
+  final Color color;
   final VoidCallback onTap;
 
   @override
@@ -467,65 +480,41 @@ class _PerformanceShortcut extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF321014), Color(0xFF160A0C)],
-              ),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.accentBright.withValues(alpha: .62), width: 1.2),
-              boxShadow: [
-                BoxShadow(color: AppColors.accentBright.withValues(alpha: .14), blurRadius: 22, offset: const Offset(0, 8)),
-              ],
+              color: color.withValues(alpha: .08),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: color.withValues(alpha: .25), width: 1),
             ),
             child: Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    color: AppColors.accentBright.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.accentBright.withValues(alpha: .32)),
+                    color: color.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.speed_rounded, color: AppColors.accentBright, size: 27),
+                  child: Icon(icon, color: color, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(children: [
-                        Text(tx('PERFORMANS TESTİ'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: .25)),
-                        SizedBox(width: 7),
-                        _NewBadge(),
-                      ]),
-                      SizedBox(height: 4),
-                      Text('0-100 • 60-100 • 80-120 • 100-200  |  GPS + OBD', style: TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w700)),
-                      SizedBox(height: 2),
-                      Text(tx('Hedefe ulaşınca otomatik durdurur ve kaydeder.'), style: TextStyle(color: AppColors.accentBright, fontSize: 11, fontWeight: FontWeight.w800)),
+                      Text(label, style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: .2)),
+                      const SizedBox(height: 2),
+                      Text(subtitle, style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white54, size: 16),
+                Icon(Icons.arrow_forward_ios_rounded, color: color.withValues(alpha: .5), size: 14),
               ],
             ),
           ),
         ),
-      );
-}
-
-class _NewBadge extends StatelessWidget {
-  const _NewBadge();
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        decoration: BoxDecoration(color: AppColors.accentBright, borderRadius: BorderRadius.circular(7)),
-        child: Text(tx('YENİ'), style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .5)),
       );
 }
 
